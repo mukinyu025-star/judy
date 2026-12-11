@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joudy | A Special World</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--beat:0}
+body{
+ min-height:100vh;overflow-x:hidden;color:#f3fbff;font-family:Tahoma,sans-serif;
+ background:radial-gradient(ellipse at 50% 12%,#174c78 0%,#0a2039 42%,#020711 100%);
+ transition:background .25s ease
+}
+#universe{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.container{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:42px 18px;text-align:center}
+.tag{color:#9cecff;letter-spacing:4px;font-size:11px;margin-bottom:22px}
+h1{direction:ltr;font-size:clamp(58px,13vw,112px);color:#e2faff;text-shadow:0 0 12px #52dfff,0 0 34px #35baff,0 0 75px #008cff;animation:glow 3s infinite alternate}
+@keyframes glow{from{filter:brightness(.85)}to{filter:brightness(1.35)}}
+.subtitle{margin-top:14px;color:#b1e5fa;font-size:16px;letter-spacing:1px}
+.heart{margin:24px 0;font-size:62px;filter:drop-shadow(0 0 calc(14px + var(--beat)*25px) #ff76c8);animation:heartbeat 1.5s infinite}
+@keyframes heartbeat{0%,100%{transform:scale(calc(1 + var(--beat)*.18))}15%{transform:scale(calc(1.18 + var(--beat)*.2))}30%{transform:scale(calc(1 + var(--beat)*.18))}45%{transform:scale(calc(1.12 + var(--beat)*.2))}}
+.card{width:min(92%,590px);padding:30px 23px;border:1px solid rgba(125,220,255,.4);border-radius:25px;background:rgba(12,39,66,.62);backdrop-filter:blur(13px);box-shadow:0 0 calc(30px + var(--beat)*35px) rgba(45,183,255,.2)}
+.card h2{color:#9cecff;margin-bottom:18px;font-size:25px}
+.message{font-size:16px;line-height:2.15;color:#e4f5ff}
+.music{margin:25px auto 0;padding:17px;border:1px solid #70dfff66;border-radius:18px;background:#061a2c99}
+.music-title{color:#a8eaff;margin-bottom:12px;font-size:14px}
+audio{width:100%;height:40px}
+.hint{font-size:11px;color:#9abbd0;margin-top:9px}
+button{margin-top:22px;padding:13px 30px;border:1px solid #8ceaff;border-radius:30px;background:linear-gradient(90deg,#087cae,#174c86);color:white;font-size:15px;cursor:pointer;box-shadow:0 0 20px #159bdb66;transition:.3s}
+button:hover{transform:scale(1.06);box-shadow:0 0 35px #35baff}
+#surprise{display:none;margin-top:22px;color:#b5edff;line-height:2;animation:appear 1.2s ease}
+@keyframes appear{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.floating{position:fixed;z-index:1;pointer-events:none;bottom:-50px;animation:floatUp linear forwards;filter:drop-shadow(0 0 8px #65dfff)}
+@keyframes floatUp{to{transform:translateY(-115vh) rotate(360deg);opacity:0}}
+footer{margin-top:28px;color:#83aeca;font-size:11px;letter-spacing:2px}
+</style>
+</head>
+<body>
+<canvas id="universe"></canvas>
+<div class="container">
+ <div class="tag">✦ A LITTLE WORLD MADE FOR YOU ✦</div>
+ <h1>Joudy</h1>
+ <div class="subtitle">Some people make life brighter ✨</div>
+ <div class="heart" id="heart">💙</div>
+ <div class="card">
+  <h2>إلى جودي ✨</h2>
+  <div class="message">
+   مش كل الناس بتعدي في حياتنا وتسيب أثر،
+   في ناس وجودها لوحده بيضيف للحياة لون مختلف.
+   <br><br>
+   يمكن الكلام مش كفاية عشان يوصف قيمة الصداقة والتقدير،
+   لكن حبيت أقولك إن وجودك من الحاجات الجميلة اللي تستحق التقدير.
+   <br><br>
+   أتمنى تفضلي دايمًا محاطة بالفرحة،
+   وتحققي كل حاجة نفسك فيها،
+   وتفضلي منورة عالمك بطريقتك الخاصة. 💙
+  </div>
+  <div class="music">
+   <div class="music-title">🎵 لحظة موسيقية مخصوص لجودي</div>
+   <audio id="song" controls preload="metadata">
+    <source src="song.mp3" type="audio/mpeg">
+    المتصفح لا يدعم تشغيل الصوت.
+   </audio>
+   <div class="hint">شغّلي الأغنية، وخلي النجوم والقلب يتفاعلوا مع إيقاعها ✨</div>
+  </div>
+  <button onclick="showSurprise()">اضغطي هنا للمفاجأة ✨</button>
+  <div id="surprise">
+   🌌 في وسط مليارات النجوم، لكل نجمة نورها، ولكل شخص أثره الجميل.
+   <br>شكرًا على وجودك يا جودي 💙
+   <br><br>🦋 Keep shining, Joudy!
+  </div>
+ </div>
+ <footer>MADE WITH APPRECIATION • FOR JOUDY</footer>
+</div>
+<script>
+const canvas=document.getElementById("universe"),ctx=canvas.getContext("2d");
+let stars=[],beat=0,analyser=null,data=null,audioContext=null,particleCooldown=0;
+function resize(){
+ canvas.width=innerWidth;canvas.height=innerHeight;stars=[];
+ for(let i=0;i<175;i++)stars.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,r:Math.random()*1.7+.3,alpha:Math.random(),speed:(Math.random()*.018)+.004});
+}
+addEventListener("resize",resize);resize();
+
+const symbols=["🦋","💙","✨","⭐","🌸","💫"];
+function createFloating(){
+ const item=document.createElement("div");item.className="floating";
+ item.textContent=symbols[Math.floor(Math.random()*symbols.length)];
+ item.style.left=Math.random()*100+"vw";
+ item.style.fontSize=(15+Math.random()*23)+"px";
+ item.style.animationDuration=(7+Math.random()*7)+"s";
+ document.body.appendChild(item);setTimeout(()=>item.remove(),15000);
+}
+setInterval(createFloating,1000);
+
+function animate(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(analyser){
+  analyser.getByteFrequencyData(data);
+  let sum=0,count=Math.min(18,data.length);
+  for(let i=0;i<count;i++)sum+=data[i];
+  const energy=(sum/(count*255));
+  beat=Math.min(1,energy*2.25);
+  document.documentElement.style.setProperty("--beat",beat.toFixed(3));
+  if(beat>.48 && particleCooldown<=0){createFloating();createFloating();particleCooldown=9}
+  if(particleCooldown>0)particleCooldown--;
+ }else{
+  beat*=.94;
+  document.documentElement.style.setProperty("--beat",beat.toFixed(3));
+ }
+ stars.forEach(s=>{
+  s.alpha+=s.speed*(1+beat*3);
+  if(s.alpha>1||s.alpha<.18)s.speed*=-1;
+  const radius=s.r+beat*2.2;
+  ctx.beginPath();ctx.arc(s.x,s.y,radius,0,Math.PI*2);
+  ctx.fillStyle=`rgba(180,235,255,${Math.min(1,s.alpha+beat*.35)})`;
+  ctx.shadowBlur=9+beat*28;ctx.shadowColor="#65dfff";ctx.fill();
+ });
+ requestAnimationFrame(animate);
+}
+animate();
+
+const song=document.getElementById("song");
+song.addEventListener("play",async()=>{
+ try{
+  if(!audioContext){
+   audioContext=new (window.AudioContext||window.webkitAudioContext)();
+   const source=audioContext.createMediaElementSource(song);
+   analyser=audioContext.createAnalyser();analyser.fftSize=256;
+   source.connect(analyser);analyser.connect(audioContext.destination);
+   data=new Uint8Array(analyser.frequencyBinCount);
+  }
+  if(audioContext.state==="suspended")await audioContext.resume();
+ }catch(e){console.log("Audio visualizer unavailable:",e)}
+});
+function showSurprise(){
+ document.getElementById("surprise").style.display="block";
+ for(let i=0;i<24;i++)setTimeout(createFloating,i*90);
+}
+</script>
+</body>
+</html>
